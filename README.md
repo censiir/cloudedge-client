@@ -1,5 +1,7 @@
 # CloudEdge Camera Client
 
+[![Publish Docker image](https://github.com/CalvinSchwartz/cloudedge-client/actions/workflows/publish-docker.yml/badge.svg)](https://github.com/CalvinSchwartz/cloudedge-client/actions/workflows/publish-docker.yml)
+
 A pure-Python P2P client for CloudEdge / Meari / Arenti IP cameras.  
 No native libraries, no Android emulation — runs on any platform with Python 3.8+.
 
@@ -52,7 +54,65 @@ a key, e.g.:
 EDHNFFBLL...:WeEye2ppStronGer
 ```
 
+For an iPhone-friendly Docker workflow, see [Getting the init string with
+mitmproxy in Docker](docs/get-initstring.md).
+
 ## Usage
+
+### Docker
+
+You can provide credentials through environment variables instead of a
+config file:
+
+| Variable | Description |
+| -------- | ----------- |
+| `CLOUDEDGE_DID` | Device ID |
+| `CLOUDEDGE_PASSWORD` | Device password MD5 hash |
+| `CLOUDEDGE_INITSTRING` | PPCS init string |
+| `CLOUDEDGE_DURATION` | Seconds to stream, `0` for indefinite |
+| `CLOUDEDGE_OUTPUT` | Output file path, use `-` for stdout |
+| `CLOUDEDGE_RTSP` | RTSP URL to publish to |
+
+Build the image:
+
+```bash
+docker build -t cloudedge-client .
+```
+
+Run it with host networking so UDP discovery and punch-through work correctly:
+
+```bash
+docker run --rm --network host \
+   -e CLOUDEDGE_DID="$CLOUDEDGE_DID" \
+   -e CLOUDEDGE_PASSWORD="$CLOUDEDGE_PASSWORD" \
+   -e CLOUDEDGE_INITSTRING="$CLOUDEDGE_INITSTRING" \
+   -e CLOUDEDGE_DURATION="60" \
+   -e CLOUDEDGE_OUTPUT="/output/clip.h264" \
+   -v "$PWD/output:/output" \
+   cloudedge-client
+```
+
+If you want RTSP publishing from inside the container, the image already
+includes `ffmpeg`, so you can set `CLOUDEDGE_RTSP` the same way.
+
+Docker Compose example:
+
+```yaml
+services:
+   cloudedge:
+      build: .
+      network_mode: host
+      environment:
+         CLOUDEDGE_DID: ${CLOUDEDGE_DID}
+         CLOUDEDGE_PASSWORD: ${CLOUDEDGE_PASSWORD}
+         CLOUDEDGE_INITSTRING: ${CLOUDEDGE_INITSTRING}
+         CLOUDEDGE_DURATION: ${CLOUDEDGE_DURATION:-60}
+         CLOUDEDGE_OUTPUT: ${CLOUDEDGE_OUTPUT:-/output/clip.h264}
+         CLOUDEDGE_RTSP: ${CLOUDEDGE_RTSP:-}
+      volumes:
+         - ./output:/output
+      command: []
+```
 
 ### Configuration file
 
